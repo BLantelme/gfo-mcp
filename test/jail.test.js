@@ -67,3 +67,20 @@ describe('validateName', () => {
     it(`accepts ${JSON.stringify(good)}`, () => assert.equal(validateName(good), good));
   }
 });
+
+describe('protected name patterns', () => {
+  const j = Jail.create(t.root, { protectedNames: ['pw.*', 'secret?', '*.key', '[x]'] });
+  it('supports * and ?', () => {
+    assert.ok(j.isProtectedName('pw.txt'));
+    assert.ok(j.isProtectedName('pw.docx'));
+    assert.ok(!j.isProtectedName('pw'));
+    assert.ok(j.isProtectedName('secret1'));
+    assert.ok(!j.isProtectedName('secret12'));
+    assert.ok(j.isProtectedName('id.key'));
+  });
+  it('treats other characters literally', () => {
+    assert.ok(j.isProtectedName('[x]'));
+    assert.ok(!j.isProtectedName('x'));
+    assert.ok(!j.isProtectedName('pwXtxt'));
+  });
+});

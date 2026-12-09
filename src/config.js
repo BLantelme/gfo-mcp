@@ -9,7 +9,7 @@ import path from 'node:path';
  *
  *   GFO_ROOT             Folder the server may organise (required).
  *   GFO_LOG_DIR          Folder for the audit log (default: ~/.gfo-mcp).
- *   GFO_PROTECTED_NAMES  Comma-separated file/folder names that are hidden and never touched.
+ *   GFO_PROTECTED_NAMES  Comma-separated file/folder names (wildcards * and ?) that are hidden and never touched.
  *   GFO_UI_PORT          Port of the local approval page (default 47615, 0 = random).
  *   GFO_OPEN_BROWSER     "false" disables opening the approval page automatically.
  *   GFO_MAX_OPS          Maximum operations per batch (default 50).

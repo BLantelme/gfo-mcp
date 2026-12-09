@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-12-09
+
+### Security
+
+- The approval page's access token is no longer returned to the assistant. The server opens the page in the user's browser itself; the new tool `open_approval_page` reopens it. The page removes the token from the address bar. ([#5](https://github.com/BLantelme/gfo-mcp/issues/5))
+- On Windows, files are moved with an operation the operating system refuses when the target exists, closing the window between the final check and the move. ([#6](https://github.com/BLantelme/gfo-mcp/issues/6))
+- Folders that contain protected items or the audit log folder can no longer be moved or renamed, so protected items never move along. ([#7](https://github.com/BLantelme/gfo-mcp/issues/7))
+
+### Added
+
+- Wildcards `*` and `?` in protected names. ([#3](https://github.com/BLantelme/gfo-mcp/issues/3))
+- `list_dir` tells the assistant when protected items were hidden (without naming them).
+
+### Changed
+
+- Instructions tell the assistant never to operate the approval page itself.
+
 ## [0.1.1] – 2026-12-09
 
 ### Changed

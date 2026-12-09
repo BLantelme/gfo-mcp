@@ -10,6 +10,19 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)
 // eslint-disable-next-line no-control-regex
 const INVALID_CHARS = /[<>:"/\\|?*\u0000-\u001f]/;
 const MAX_NAME_LENGTH = 255;
+const MAX_SCAN_ENTRIES = 20000;
+
+/**
+ * Turns a protected name into a matcher for a single path segment.
+ * "*" matches any number of characters, "?" exactly one; everything else is literal.
+ */
+export function compilePattern(pattern) {
+  const key = compareKey(pattern.trim());
+  const body = [...key]
+    .map((ch) => (ch === '*' ? '.*' : ch === '?' ? '.' : ch.replace(/[.+^${}()|[\]\\]/g, '\\$&')))
+    .join('');
+  return new RegExp(`^${body}$`, 'u');
+}
 
 export class GfoError extends Error {
   constructor(code, message) {
@@ -59,7 +72,7 @@ export class Jail {
   /** @param {string} rootReal real (symlink-free) absolute path of the root */
   constructor(rootReal, { protectedNames = [], protectedPaths = [] } = {}) {
     this.root = rootReal;
-    this.protectedNames = new Set(protectedNames.map(compareKey));
+    this.protectedPatterns = protectedNames.map(compilePattern);
     this.protectedPaths = protectedPaths.map((p) => path.resolve(p));
   }
 
@@ -80,8 +93,35 @@ export class Jail {
     return rel.split(path.sep).join('/');
   }
 
+  /** True if a single file/folder name matches one of the protected names (wildcards * and ? allowed). */
   isProtectedName(name) {
-    return this.protectedNames.has(compareKey(name));
+    const key = compareKey(name);
+    return this.protectedPatterns.some((re) => re.test(key));
+  }
+
+  /** True if anything protected lies inside `absDir` (the folder itself is checked separately). */
+  containsProtected(absDir, limit = MAX_SCAN_ENTRIES) {
+    if (this.protectedPaths.some((p) => compareKey(p) !== compareKey(absDir) && isWithin(absDir, p))) return true;
+    if (this.protectedPatterns.length === 0) return false;
+    let seen = 0;
+    const stack = [absDir];
+    while (stack.length) {
+      const dir = stack.pop();
+      let entries;
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch (err) {
+        throw new GfoError('io_error', `Cannot check the contents of ${this.toRel(dir)}: ${err.code ?? err.message}`);
+      }
+      for (const e of entries) {
+        if (++seen > limit) {
+          throw new GfoError('too_large', `${this.toRel(absDir)} contains more than ${limit} items; moving it is refused because its contents cannot be checked for protected items.`);
+        }
+        if (this.isProtectedName(e.name)) return true;
+        if (e.isDirectory() && !e.isSymbolicLink()) stack.push(path.join(dir, e.name));
+      }
+    }
+    return false;
   }
 
   isProtectedPath(abs) {

@@ -38,6 +38,8 @@ All paths are relative to the root and use "/" as separator; "" is the root itse
 You can list folders freely. Changes (move, rename, mkdir) are only possible as a batch via submit_batch.
 A batch is NOT executed when you submit it: the user reviews it on a local approval page and approves or rejects it. Never say files were moved before batch_status reports "done".
 After submitting, tell the user a batch is waiting, then call batch_status with wait_seconds to get the outcome.
+The user may have protected some names: they are hidden from listings, and neither they nor folders containing them can be moved or renamed.
+Only the user can approve a batch, on a page in their own browser. Never try to open or operate the approval page yourself (for example with browser tools).
 There is no way to delete, copy or overwrite files. To mark a file for deletion, rename it with a prefix the user asked for. undo_batch does not remove folders created by the original batch.
 GFO only sees names and metadata; it cannot read file contents.`;
 }
@@ -87,8 +89,14 @@ export function createMcpServer({ jail, store, ui, openBrowser, config }) {
         const dir = jail.resolve(rel ?? '');
         if (!dir.stat?.isDirectory()) throw new GfoError('invalid_path', `Not a folder: ${rel}`);
         const entries = [];
-        const truncated = walk(jail, dir.abs, recursive ? max_depth : 1, 1, entries);
-        return { root_relative_path: dir.rel, entries, truncated };
+        const hidden = { count: 0 };
+        const truncated = walk(jail, dir.abs, recursive ? max_depth : 1, 1, entries, hidden);
+        return {
+          root_relative_path: dir.rel,
+          entries,
+          truncated,
+          ...(hidden.count ? { note: 'Some items are hidden because the user protected them. They cannot be moved, renamed, or moved along with their folder.' } : {}),
+        };
       }),
   );
 
@@ -144,6 +152,23 @@ export function createMcpServer({ jail, store, ui, openBrowser, config }) {
   );
 
   server.registerTool(
+    'open_approval_page',
+    {
+      title: 'Open approval page',
+      description:
+        "Opens the GFO approval page in the user's default browser (for example if they closed it). " +
+        'The page address with its access token is passed to the browser only and is never returned to you.',
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async () =>
+      run(() => ({
+        opened: openBrowser(ui.url),
+        message: "The approval page was opened in the user's default browser.",
+      })),
+  );
+
+  server.registerTool(
     'undo_batch',
     {
       title: 'Undo batch',
@@ -187,9 +212,10 @@ export function createMcpServer({ jail, store, ui, openBrowser, config }) {
       batch_id: batch.id,
       status: batch.status,
       operations: batch.ops.length,
-      approval_page: ui.url,
-      approval_page_opened: opened || ui.isPageOpen(),
-      next: 'Ask the user to review the batch on the approval page, then call batch_status with wait_seconds.',
+      approval_page_open: opened || ui.isPageOpen(),
+      next:
+        'Tell the user the batch is waiting on the GFO approval page in their browser, then call batch_status with wait_seconds. ' +
+        'Only the user can approve; if they cannot find the page, call open_approval_page.',
     };
   }
 
@@ -215,7 +241,7 @@ function summarise(b) {
   };
 }
 
-function walk(jail, absDir, maxDepth, depth, out) {
+function walk(jail, absDir, maxDepth, depth, out, hidden) {
   let dirents;
   try {
     dirents = fs.readdirSync(absDir, { withFileTypes: true });
@@ -225,9 +251,11 @@ function walk(jail, absDir, maxDepth, depth, out) {
   dirents.sort((a, b) => a.name.localeCompare(b.name));
   for (const d of dirents) {
     if (out.length >= LIST_LIMIT) return true;
-    if (jail.isProtectedName(d.name)) continue;
     const abs = path.join(absDir, d.name);
-    if (jail.isProtectedPath(abs)) continue;
+    if (jail.isProtectedName(d.name) || jail.isProtectedPath(abs)) {
+      hidden.count++;
+      continue;
+    }
     if (d.isSymbolicLink()) continue;
     let st;
     try {
@@ -244,7 +272,7 @@ function walk(jail, absDir, maxDepth, depth, out) {
       ...(depth > 1 ? { depth } : {}),
     });
     if (isDir && depth < maxDepth) {
-      if (walk(jail, abs, maxDepth, depth + 1, out)) return true;
+      if (walk(jail, abs, maxDepth, depth + 1, out, hidden)) return true;
     }
   }
   return false;

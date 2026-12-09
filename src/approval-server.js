@@ -50,8 +50,10 @@ export class ApprovalServer {
       this.log(`Port ${this.preferredPort} is in use, falling back to a random port.`);
       return listen(this.server, 0);
     });
+    // The full URL carries the token and is only ever handed to the user's browser.
     this.url = `http://127.0.0.1:${this.port}/?t=${this.token}`;
-    return this.url;
+    this.publicUrl = `http://127.0.0.1:${this.port}/`;
+    return this.publicUrl;
   }
 
   stop() {
@@ -76,7 +78,7 @@ export class ApprovalServer {
     }
 
     if (!url.pathname.startsWith('/api/')) return this.fail(res, 404, 'Not found.');
-    if (!this.checkToken(req.headers['x-gfo-token'])) return this.fail(res, 403, 'Invalid or missing token. Open the link shown by the assistant.');
+    if (!this.checkToken(req.headers['x-gfo-token'])) return this.fail(res, 403, 'Invalid or missing token. Ask the assistant to open the approval page again.');
     const origin = req.headers.origin;
     if (origin && origin !== `http://127.0.0.1:${this.port}` && origin !== `http://localhost:${this.port}`) {
       return this.fail(res, 403, 'Cross-origin requests are not allowed.');

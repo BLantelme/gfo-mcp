@@ -92,3 +92,30 @@ describe('executeOp', () => {
     assert.ok(fs.readdirSync(path.join(t.root, 'Scan In')).includes('A.pdf'));
   });
 });
+
+describe('protected items inside folders', () => {
+  it('refuses to move or rename a folder that contains a protected name (also via wildcard)', () => {
+    const tree = makeTree(['Docs/Sub/pw.txt', 'Docs/a.pdf', 'Plain/b.pdf', 'Target/']);
+    try {
+      const j = Jail.create(tree.root, { protectedNames: ['pw.*'] });
+      const codes = (ops) => validateBatch(j, ops).map((v) => v.error?.code ?? null);
+      assert.deepEqual(codes([{ op: 'rename', path: 'Docs', new_name: 'Documents' }]), ['contains_protected']);
+      assert.deepEqual(codes([{ op: 'move', from: 'Docs', to_dir: 'Target' }]), ['contains_protected']);
+      assert.deepEqual(codes([{ op: 'move', from: 'Docs/a.pdf', to_dir: 'Target' }]), [null]);
+      assert.deepEqual(codes([{ op: 'move', from: 'Plain', to_dir: 'Target' }]), [null]);
+    } finally {
+      tree.cleanup();
+    }
+  });
+
+  it('refuses to move a folder that contains a protected path (e.g. the audit log)', () => {
+    const tree = makeTree(['Archive/logs/', 'Archive/a.pdf', 'Target/']);
+    try {
+      const j = Jail.create(tree.root, { protectedPaths: [path.join(fs.realpathSync(tree.root), 'Archive', 'logs')] });
+      const codes = (ops) => validateBatch(j, ops).map((v) => v.error?.code ?? null);
+      assert.deepEqual(codes([{ op: 'rename', path: 'Archive', new_name: 'Old' }]), ['contains_protected']);
+    } finally {
+      tree.cleanup();
+    }
+  });
+});

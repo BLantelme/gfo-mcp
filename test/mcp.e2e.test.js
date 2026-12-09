@@ -57,10 +57,10 @@ after(() => {
 });
 
 describe('MCP server (stdio)', () => {
-  it('offers exactly the four tools, none of them deleting', async () => {
+  it('offers exactly the five tools, none of them deleting', async () => {
     const res = await rpc('tools/list', {});
     const names = res.result.tools.map((x) => x.name).sort();
-    assert.deepEqual(names, ['batch_status', 'list_dir', 'submit_batch', 'undo_batch']);
+    assert.deepEqual(names, ['batch_status', 'list_dir', 'open_approval_page', 'submit_batch', 'undo_batch']);
     for (const tool of res.result.tools) assert.equal(tool.annotations?.destructiveHint, false);
   });
 
@@ -70,6 +70,7 @@ describe('MCP server (stdio)', () => {
     assert.ok(paths.includes('Scan In/a.pdf'));
     assert.ok(!paths.some((p) => p.includes('PW')));
     assert.ok(!paths.some((p) => p.startsWith('_gfo-logs')));
+    assert.match(data.note, /protected/);
   });
 
   it('refuses to touch the audit log', async () => {
@@ -81,7 +82,10 @@ describe('MCP server (stdio)', () => {
   it('submits a batch that stays pending until approved', async () => {
     const { data } = await call('submit_batch', { note: 'e2e', operations: [{ op: 'move', from: 'Scan In/a.pdf', to_dir: 'Archive' }] });
     assert.equal(data.submitted, true);
-    assert.match(data.approval_page, /^http:\/\/127\.0\.0\.1:\d+\/\?t=[0-9a-f]+$/);
+    // The approval token must never reach the assistant.
+    const raw = JSON.stringify(data);
+    assert.doesNotMatch(raw, /[?&]t=/);
+    assert.doesNotMatch(raw, /[0-9a-f]{40,}/);
     const status = await call('batch_status', { batch_id: data.batch_id, wait_seconds: 1 });
     assert.equal(status.data.status, 'pending');
   });

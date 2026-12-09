@@ -3,14 +3,22 @@
 'use strict';
 
 (() => {
-  const token = new URLSearchParams(location.search).get('t') ?? '';
+  // Keep the token out of the address bar and browser history; remember it for this tab only.
+  let token = new URLSearchParams(location.search).get('t') ?? '';
+  try {
+    if (token) sessionStorage.setItem('gfo-token', token);
+    else token = sessionStorage.getItem('gfo-token') ?? '';
+  } catch {
+    // storage unavailable: keep the token in memory only
+  }
+  if (location.search) history.replaceState(null, '', '/');
   const $ = (id) => document.getElementById(id);
   const statusEl = $('status');
   let busy = false;
   let lastRender = '';
 
   if (!token) {
-    statusEl.textContent = 'Missing access token. Open the approval link shown by the assistant.';
+    statusEl.textContent = 'Missing access token. Ask the assistant to open the approval page again (it opens in this browser automatically).';
     return;
   }
 

@@ -35,7 +35,7 @@ async function main() {
     ui_port: ui.port,
   });
   log(`v${SERVER_VERSION} root=${jail.root} log=${audit.file}`);
-  log(`approval page: ${url}`);
+  log(`approval page on ${url} (access token is only passed to the browser)`);
 
   const server = createMcpServer({ jail, store, ui, openBrowser: openInBrowser, config });
   const transport = new StdioServerTransport();

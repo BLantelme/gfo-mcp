@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CASE_INSENSITIVE, GfoError, compareKey, isWithin, validateName } from './jail.js';
+import { moveNoReplace } from './move.js';
 
 /**
  * Operations a batch may contain. There is deliberately no delete, copy or overwrite.
@@ -69,18 +70,7 @@ export function executeOp(jail, n) {
     fs.mkdirSync(checked.dstAbs); // not recursive: fails if it already exists
     return { src: null, dst: checked.dstRel };
   }
-  // Last-moment check: never replace an existing entry.
-  if (!checked.caseOnly && lexists(checked.dstAbs)) {
-    throw new GfoError('target_exists', `Target already exists: ${checked.dstRel}`);
-  }
-  try {
-    fs.renameSync(checked.srcAbs, checked.dstAbs);
-  } catch (err) {
-    if (err.code === 'EXDEV') {
-      throw new GfoError('cross_device', 'Source and target are on different drives. Copy-and-delete is not allowed.');
-    }
-    throw new GfoError('io_error', `${err.code ?? 'Error'}: ${err.message}`);
-  }
+  moveNoReplace(checked.srcAbs, checked.dstAbs, { caseOnly: checked.caseOnly, isDir: checked.srcIsDir });
   return { src: checked.srcRel, dst: checked.dstRel };
 }
 
@@ -115,6 +105,13 @@ function checkOp(jail, n, overlay) {
   const srcIsDir = overlay.isDir(src.abs);
   if (srcIsDir && isWithin(src.abs, dst.abs) && !caseOnly) {
     throw new GfoError('invalid_op', `A folder cannot be moved into itself: ${src.rel} → ${dst.rel}`);
+  }
+  // Moving or renaming a folder moves everything inside it. Protected items must not move along.
+  if (srcIsDir && src.stat && jail.containsProtected(src.abs)) {
+    throw new GfoError(
+      'contains_protected',
+      `${src.rel} contains protected items, so it cannot be moved or renamed. Move its other contents individually instead.`,
+    );
   }
 
   const srcStat = src.stat ?? null;
@@ -214,8 +211,4 @@ function safeStat(p) {
   } catch {
     return null;
   }
-}
-
-function lexists(p) {
-  return safeLstat(p) !== null;
 }

@@ -13,7 +13,7 @@ Typical use: tidying or sorting within a **Google Drive, OneDrive or Dropbox fol
 
 This first version solves one concrete problem: **letting an AI assistant tidy up an existing, locally synced document folder (e.g. Google Drive for Desktop) under human control**, because the cloud connectors cannot move or rename existing files. It deliberately does only that.
 
-Further development – for example wildcards in protected names ([#3](https://github.com/BLantelme/gfo-mcp/issues/3)) – is tracked in the [issues](https://github.com/BLantelme/gfo-mcp/issues). Ideas and reports are welcome.
+Further development is tracked in the [issues](https://github.com/BLantelme/gfo-mcp/issues). Ideas, reviews and reports are welcome – version 0.2.0 already incorporates the findings of an external code review.
 
 ## Why
 
@@ -50,11 +50,11 @@ Claude ──batch_status──────▶ GFO ── per-operation results
 | Guarantee | How |
 |---|---|
 | No deletion | There is no delete operation. Moving across drives (which the OS would turn into copy + delete) is refused. |
-| No overwriting | A target that already exists is refused – at validation and again immediately before execution. |
+| No overwriting | A target that already exists is refused at validation and again immediately before execution. On Windows the move itself is done so that the operating system refuses an occupied target (atomic). On macOS and Linux the final check happens immediately before the move (see below). |
 | One folder only | Paths are relative to the configured root. Absolute paths, `..`, symbolic links and Windows junctions anywhere on the way are refused; the resolved real path must lie inside the root. |
-| Human approval | Nothing runs at submission of the batch. Only a click on the local approval page executes a batch. You can deselect single operations. |
-| Audit trail | Submissions, decisions and every result are appended to `gfo-audit.jsonl` and flushed to disk. The log folder is hidden from the assistant and protected, even if it lies inside the root. |
-| Protected names | Names you configure (e.g. `passwords.txt`) are hidden from listings and can never be touched. |
+| Human approval | Nothing runs at submission of the batch. Only a click on the local approval page executes a batch. You can deselect single operations. The page's access token is handed only to your browser and never to the assistant, so it cannot open the page or approve on its own. |
+| Audit trail | Submissions, decisions and every result are appended to `gfo-audit.jsonl` and flushed to disk. The log folder is hidden from the assistant and protected, even if it lies inside the root – including against moving or renaming a folder that contains it. |
+| Protected names | Names you configure (e.g. `passwords.txt`, or with wildcards `pw.*`) are hidden from listings and can never be touched. A folder that contains a protected item cannot be moved or renamed either, so protected items never move along with their folder. |
 | Valid names | New names must be valid on Windows, macOS and cloud sync clients (no reserved names, no forbidden characters, no trailing dot or space). |
 | Approval page locked down | Listens on `127.0.0.1` only, requires a random per-start token, rejects foreign `Host` and `Origin` headers, strict Content Security Policy. |
 
@@ -64,7 +64,8 @@ Claude ──batch_status──────▶ GFO ── per-operation results
 - **Not a backup.** Executed batches can be reversed with `undo_batch`, but keep your usual backups.
 - **No protection against other tools.** Protected names and the folder limit apply to GFO only. A cloud connector or another tool with access to the same files is not restricted by GFO.
 - **Not a content reader.** GFO never opens files. The assistant needs another source (e.g. a read-only cloud connector) to know what a document contains.
-- There is a tiny window between the final "target does not exist" check and the rename. On Windows a file created by another program in exactly that moment could be replaced. In practice this needs a simultaneous write to the very same target name.
+- **Not fully atomic on macOS and Linux.** Node.js offers no "move without replacing" there, so GFO checks the target immediately before the move. A file created by another program at the very same name in exactly that moment could be replaced. On Windows the operating system itself refuses an occupied target.
+- **No protection if you hand over your browser.** If you let an assistant control the browser in which the approval page is open (e.g. Claude in Chrome), it could click "Approve" there. Keep the approval page in a browser the assistant does not control.
 
 ## Installation
 
@@ -78,7 +79,7 @@ Claude ──batch_status──────▶ GFO ── per-operation results
 |---|---|
 | **Folder to organise** (required) | The only folder GFO may touch, e.g. `G:\My Drive` for Google Drive for Desktop on Windows. |
 | Audit log folder | Where `gfo-audit.jsonl` is written. Default: `.gfo-mcp` in your home folder. |
-| Protected names | Comma-separated names that are hidden and never touched, anywhere in the folder. |
+| Protected names | Comma-separated file or folder names that are hidden and never touched, anywhere in the folder. `*` matches any characters, `?` one character, e.g. `pw.*, *.key, Private`. Case-insensitive on Windows and macOS. |
 | Approval page port | Default `47615`; `0` picks a free port. |
 | Open approval page automatically | Opens your browser when a new batch arrives (unless the page is already open). |
 | Maximum operations per batch | Default 50. |
@@ -89,7 +90,7 @@ Node.js is bundled with Claude Desktop; nothing else needs installing.
 
 - **Enable the extension if needed.** Depending on your Claude Desktop version, a newly installed extension may be switched off. Open **Settings → Plugins** (called "Extensions" in some versions) and enable **GFO – Gated File Organiser**.
 - **Changing settings later:** in the same place, open GFO's settings, change the values and save. Claude Desktop restarts the extension with the new values.
-- **Permission prompts:** Claude Desktop asks before each tool call. All four GFO tools are safe to set to "Always allow", because none of them changes anything – changes happen only when you approve a batch on the approval page.
+- **Permission prompts:** Claude Desktop asks before each tool call. All five GFO tools are safe to set to "Always allow", because none of them changes anything – changes happen only when you approve a batch on the approval page.
 
 ### Point Claude to GFO
 
@@ -119,7 +120,7 @@ GFO is a standard stdio MCP server and needs Node.js 20 or later:
 }
 ```
 
-Environment variables: `GFO_ROOT` (required), `GFO_LOG_DIR`, `GFO_PROTECTED_NAMES`, `GFO_UI_PORT`, `GFO_OPEN_BROWSER` (`false` to disable), `GFO_MAX_OPS`.
+Environment variables: `GFO_ROOT` (required), `GFO_LOG_DIR`, `GFO_PROTECTED_NAMES` (wildcards `*` and `?`), `GFO_UI_PORT`, `GFO_OPEN_BROWSER` (`false` to disable), `GFO_MAX_OPS`.
 
 ## Usage
 
@@ -144,6 +145,7 @@ To revert an executed batch, ask the assistant to undo it. The undo is a new bat
 | `list_dir` | List a folder (optionally recursive). Read-only. |
 | `submit_batch` | Submit `move`, `rename` and `mkdir` operations for approval. Validates all of them first; if any is invalid, nothing is submitted. |
 | `batch_status` | Status and per-operation results; can wait up to 50 s for your decision. |
+| `open_approval_page` | Opens the approval page in your default browser again. The page address with its token is never shown to the assistant. |
 | `undo_batch` | Submit the reverse of an executed batch. Folders created by the original batch stay behind (see [Undo](#undo)). |
 
 Operations:
@@ -187,7 +189,7 @@ npm test              # unit, integration and end-to-end tests
 npm run pack:mcpb     # builds dist/gfo-mcp-<version>.mcpb
 ```
 
-Code layout: `src/jail.js` (path confinement), `src/ops.js` (validation and execution), `src/batches.js` (approval workflow and undo), `src/audit.js` (log), `src/approval-server.js` and `src/ui/` (approval page), `src/server.js` (MCP tools).
+Code layout: `src/jail.js` (path confinement and protected names), `src/ops.js` (validation and execution), `src/move.js` (move without replacing), `src/batches.js` (approval workflow and undo), `src/audit.js` (log), `src/approval-server.js` and `src/ui/` (approval page), `src/server.js` (MCP tools).
 
 Contributions are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md).
 

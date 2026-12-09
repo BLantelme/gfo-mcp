@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "gfo-mcp",
   "display_name": "GFO – Gated File Organiser",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Lets Claude move, rename and create folders inside one local folder. Every batch needs your approval. No deletes, no overwrites, full audit log.",
   "long_description": "GFO (Gated File Organiser) gives Claude a narrow, audited set of file operations inside a single folder you choose – for example a Google Drive, OneDrive or Dropbox folder synced to your computer. Claude can list folders freely, but every change (move, rename, create folder) is submitted as a batch that you approve or reject on a local approval page. There is no delete, copy or overwrite operation. Every submission, decision and result is written to an append-only audit log. GFO only sees names and metadata, never file contents. Not affiliated with Anthropic or Google.",
   "author": {
@@ -59,6 +59,10 @@
       "description": "Get the decision and result of a batch."
     },
     {
+      "name": "open_approval_page",
+      "description": "Open the approval page in your browser again (the access token is never shown to Claude)."
+    },
+    {
       "name": "undo_batch",
       "description": "Submit a batch that reverses an executed batch (needs approval)."
     }
@@ -88,7 +92,7 @@
     "protected_names": {
       "type": "string",
       "title": "Protected names",
-      "description": "Comma-separated file or folder names GFO hides and never touches, anywhere in the folder (e.g. passwords.txt, Private).",
+      "description": "Comma-separated file or folder names that GFO hides and never touches, anywhere in the folder. * matches any characters, ? one character, e.g. pw.*, *.key, Private. Folders containing such items cannot be moved or renamed.",
       "required": false,
       "default": ""
     },
