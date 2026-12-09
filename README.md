@@ -85,6 +85,20 @@ Claude ──batch_status──────▶ GFO ── per-operation results
 
 Node.js is bundled with Claude Desktop; nothing else needs installing.
 
+#### After installing
+
+- **Enable the extension if needed.** Depending on your Claude Desktop version, a newly installed extension may be switched off. Open **Settings → Plugins** (called "Extensions" in some versions) and enable **GFO – Gated File Organiser**.
+- **Changing settings later:** in the same place, open GFO's settings, change the values and save. Claude Desktop restarts the extension with the new values.
+- **Permission prompts:** Claude Desktop asks before each tool call. All four GFO tools are safe to set to "Always allow", because none of them changes anything – changes happen only when you approve a batch on the approval page.
+
+### Point Claude to GFO
+
+Claude does not always pick GFO on its own. In particular, when you talk about "my Google Drive", it tends to use the Google Drive connector – which can read your files but often cannot move or rename them – and then offers the browser instead. Add one sentence to your **project instructions** (or custom instructions), adapted to your folder:
+
+> My Google Drive is synced locally at `G:\My Drive`. To move, rename or create folders there, always use the GFO tools (Gated File Organiser), not the Google Drive connector or the browser. Reading file contents via the Google Drive connector is fine.
+
+Reading with a cloud connector and organising with GFO is a good combination: the connector tells Claude what a document contains, GFO carries out the moves under your approval. See [#4](https://github.com/BLantelme/gfo-mcp/issues/4) for the work on making GFO discoverable without such a hint.
+
 ### Other MCP clients
 
 GFO is a standard stdio MCP server and needs Node.js 20 or later:
@@ -115,7 +129,7 @@ Ask the assistant as usual, for example:
 
 The approval page opens in your browser. Review, deselect what you do not want, then **Approve selected** or **Reject batch**. The assistant waits for your decision and reports the result.
 
-If the assistant offers a cloud connector or a browser instead, ask it to "use GFO". GFO tells the assistant which folder it manages (and whether it is synced with Google Drive, OneDrive or Dropbox), so this is rarely needed.
+If the assistant offers a cloud connector or a browser instead, ask it to "use GFO", or add the hint from [Point Claude to GFO](#point-claude-to-gfo) to your instructions.
 
 ### Undo
 
