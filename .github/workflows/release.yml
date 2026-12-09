@@ -1,11 +1,19 @@
 name: Release
 
+# Runs when a release is published on GitHub (web UI) or a version tag is pushed.
+# Builds the .mcpb bundle and attaches it to the release (creating the release if needed).
 on:
+  release:
+    types: [published]
   push:
     tags: ['v*']
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -25,10 +33,14 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match package.json version $VERSION"; exit 1
           fi
       - run: npm run pack:mcpb
-      - name: Publish release
+      - name: Attach bundle to release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.mcpb \
-            --title "$GITHUB_REF_NAME" \
-            --notes "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.mcpb --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.mcpb \
+              --title "$GITHUB_REF_NAME" \
+              --notes "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
+          fi
