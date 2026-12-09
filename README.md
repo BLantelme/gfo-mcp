@@ -3,7 +3,7 @@
 [![CI](https://github.com/BLantelme/gfo-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/BLantelme/gfo-mcp/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
-**[⬇ Download the latest version (gfo-mcp.mcpb)](https://github.com/BLantelme/gfo-mcp/releases/latest/download/gfo-mcp.mcpb)** – for Claude Desktop on Windows and macOS · [all releases](https://github.com/BLantelme/gfo-mcp/releases) · [installation](#installation)
+**[⬇ Download the latest version](https://github.com/BLantelme/gfo-mcp/releases/latest)** (`.mcpb` file under *Assets*) – for Claude Desktop on Windows and macOS · [all releases](https://github.com/BLantelme/gfo-mcp/releases) · [installation](#installation)
 
 An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant such as Claude **move, rename and create folders inside one local folder**. Every change is submitted as a batch that **you approve on a local approval page** before anything happens. There is **no delete, no copy and no overwrite**, and every action is written to an **audit log**.
 
@@ -73,7 +73,7 @@ Claude ──batch_status──────▶ GFO ── per-operation results
 
 ### Claude Desktop (Windows, macOS)
 
-1. Download [`gfo-mcp.mcpb`](https://github.com/BLantelme/gfo-mcp/releases/latest/download/gfo-mcp.mcpb) (latest version; versioned files are on the [Releases](https://github.com/BLantelme/gfo-mcp/releases) page).
+1. Download the `.mcpb` file of the [latest release](https://github.com/BLantelme/gfo-mcp/releases/latest) (under *Assets*).
 2. Double-click it (or drag it onto Claude Desktop) and click **Install**.
 3. Fill in the settings:
 
