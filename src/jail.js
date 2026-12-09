@@ -24,6 +24,15 @@ export function compilePattern(pattern) {
   return new RegExp(`^${body}$`, 'u');
 }
 
+/** Real path if it exists (resolves Windows 8.3 short names, /private on macOS), else the resolved path. */
+function canonical(p) {
+  try {
+    return fs.realpathSync.native(path.resolve(p));
+  } catch {
+    return path.resolve(p);
+  }
+}
+
 export class GfoError extends Error {
   constructor(code, message) {
     super(message);
@@ -73,7 +82,7 @@ export class Jail {
   constructor(rootReal, { protectedNames = [], protectedPaths = [] } = {}) {
     this.root = rootReal;
     this.protectedPatterns = protectedNames.map(compilePattern);
-    this.protectedPaths = protectedPaths.map((p) => path.resolve(p));
+    this.protectedPaths = protectedPaths.map(canonical);
   }
 
   static create(root, options) {
