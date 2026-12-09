@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/BLantelme/gfo-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/BLantelme/gfo-mcp/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
+[![GFO – Gated File Organiser MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/BLantelme/gfo-mcp/badges/score.svg)](https://glama.ai/mcp/servers/BLantelme/gfo-mcp)
 
 **[⬇ Download the latest version (gfo-mcp.mcpb)](https://github.com/BLantelme/gfo-mcp/releases/latest/download/gfo-mcp.mcpb)** – for Claude Desktop on Windows and macOS · [all releases](https://github.com/BLantelme/gfo-mcp/releases) · [installation](#installation)
 
@@ -201,6 +202,12 @@ Events: `server_started`, `batch_submitted`, `batch_approved`, `batch_rejected`,
 | Windows 10/11 | Supported, tested manually and in CI |
 | macOS | Supported, covered by automated tests only, not manually verified |
 | Linux | Runs in CI; Claude Desktop is not available for Linux |
+
+## Directory listings
+
+GFO is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.BLantelme/gfo-mcp` and on [Glama](https://glama.ai/mcp/servers/BLantelme/gfo-mcp), where you can browse its tools and quality score.
+
+[![GFO – Gated File Organiser MCP server](https://glama.ai/mcp/servers/BLantelme/gfo-mcp/badges/card.svg)](https://glama.ai/mcp/servers/BLantelme/gfo-mcp)
 
 ## Development
 
