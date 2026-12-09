@@ -12,6 +12,7 @@ export const AUDIT_FILE = 'gfo-audit.jsonl';
 export class AuditLog {
   constructor(logDir) {
     fs.mkdirSync(logDir, { recursive: true });
+    this.dir = logDir;
     this.file = path.join(logDir, AUDIT_FILE);
   }
 

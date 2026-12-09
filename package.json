@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test \"test/*.test.js\"",
+    "test": "node --test",
     "pack:mcpb": "node scripts/pack-mcpb.js"
   },
   "engines": {
