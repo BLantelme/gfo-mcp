@@ -1,25 +1,33 @@
 name: Release
 
-# Runs when a release is published on GitHub (web UI) or a version tag is pushed.
-# Builds the .mcpb bundle and attaches it to the release (creating the release if needed).
+# Runs when a release is published on GitHub. Builds the .mcpb bundle, attaches it to the
+# release and publishes the server to the official MCP Registry.
+# "Run workflow" (workflow_dispatch) repeats this for an existing release tag.
 on:
   release:
     types: [published]
-  push:
-    tags: ['v*']
-
-permissions:
-  contents: write
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag, e.g. v0.2.1'
+        required: true
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: false
 
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
 jobs:
-  release:
+  bundle:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -29,20 +37,43 @@ jobs:
       - name: Check tag matches version
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version $VERSION"; exit 1
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "Tag $TAG does not match package.json version $VERSION"; exit 1
           fi
       - run: npm run pack:mcpb
-      # A copy with a fixed name keeps https://github.com/<repo>/releases/latest/download/gfo-mcp.mcpb stable.
+      # A copy with a fixed name keeps .../releases/latest/download/gfo-mcp.mcpb stable.
       - run: cp dist/gfo-mcp-*.mcpb dist/gfo-mcp.mcpb
-      - name: Attach bundle to release
+      - name: Attach bundles to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/*.mcpb --clobber
+
+  mcp-registry:
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC login to the MCP Registry
+    steps:
+      # server.json is a template; version, URL and hash are filled in from the release below.
+      - uses: actions/checkout@v7
+      - name: Download released bundle and fill in server.json
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.mcpb --clobber
-          else
-            gh release create "$GITHUB_REF_NAME" dist/*.mcpb \
-              --title "$GITHUB_REF_NAME" \
-              --notes "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
-          fi
+          VERSION="${TAG#v}"
+          FILE="gfo-mcp-${VERSION}.mcpb"
+          gh release download "$TAG" --pattern "$FILE" --dir release-asset
+          SHA=$(sha256sum "release-asset/$FILE" | cut -d' ' -f1)
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${FILE}"
+          jq --arg v "$VERSION" --arg url "$URL" --arg sha "$SHA" \
+            '.version = $v | .packages[0].identifier = $url | .packages[0].fileSha256 = $sha' \
+            server.json > server.tmp && mv server.tmp server.json
+          cat server.json
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+      - name: Publish to MCP Registry
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

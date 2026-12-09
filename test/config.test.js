@@ -33,4 +33,13 @@ describe('release metadata', () => {
     const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url)));
     assert.equal(pkg.version, manifest.version);
   });
+
+  it('server.json (MCP Registry) matches name and version', () => {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url)));
+    const server = JSON.parse(fs.readFileSync(new URL('../server.json', import.meta.url)));
+    assert.equal(server.version, pkg.version);
+    assert.equal(server.name, 'io.github.BLantelme/gfo-mcp');
+    assert.ok(server.description.length <= 100);
+    assert.match(server.packages[0].identifier, new RegExp(`/v${pkg.version}/gfo-mcp-${pkg.version}\\.mcpb$`));
+  });
 });

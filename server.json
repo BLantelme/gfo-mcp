@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.BLantelme/gfo-mcp",
+  "title": "GFO – Gated File Organiser",
+  "description": "Move, rename and create folders in one local folder – every batch needs your approval, no deletes.",
+  "repository": {
+    "url": "https://github.com/BLantelme/gfo-mcp",
+    "source": "github"
+  },
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/BLantelme/gfo-mcp/releases/download/v0.2.1/gfo-mcp-0.2.1.mcpb",
+      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "websiteUrl": "https://github.com/BLantelme/gfo-mcp#readme"
+}
