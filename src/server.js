@@ -13,13 +13,34 @@ export const SERVER_VERSION = JSON.parse(fs.readFileSync(new URL('../package.jso
 const LIST_LIMIT = 2000;
 const MAX_WAIT_SECONDS = 50;
 
-const INSTRUCTIONS = `GFO (Gated File Organiser) lets you organise files inside one folder (the "root").
+/**
+ * Describes the root so the assistant can map the user's words ("my Google Drive folder X")
+ * to this server, and prefers GFO over connectors or a browser for moving files.
+ */
+export function describeRoot(root) {
+  const name = root.split(/[\\/]/).filter(Boolean).pop() || root;
+  let sync = '';
+  if (/[\\/](my drive|meine ablage|google drive|googledrive|shared drives|geteilte ablagen)([\\/]|$)/i.test(root) || /^[a-z]:[\\/]my drive/i.test(root)) {
+    sync = ' This folder is synced with Google Drive (Google Drive for Desktop): its files are the user\'s Google Drive files, and moves made here are real moves in Google Drive.';
+  } else if (/[\\/]onedrive( - [^\\/]+)?([\\/]|$)/i.test(root)) {
+    sync = ' This folder is synced with Microsoft OneDrive: moves made here are real moves in OneDrive.';
+  } else if (/[\\/]dropbox( \([^)]+\))?([\\/]|$)/i.test(root)) {
+    sync = ' This folder is synced with Dropbox: moves made here are real moves in Dropbox.';
+  }
+  return { name, text: `The root is the local folder "${root}" (folder name "${name}").${sync}` };
+}
+
+function buildInstructions(root) {
+  return `GFO (Gated File Organiser) lets you organise files inside one folder (the "root").
+${describeRoot(root).text}
+Use GFO whenever the user wants files in this folder (or any of its subfolders) sorted, moved, renamed or put into new folders. Prefer it over cloud connectors or a browser: those often cannot move or rename existing files.
 All paths are relative to the root and use "/" as separator; "" is the root itself.
 You can list folders freely. Changes (move, rename, mkdir) are only possible as a batch via submit_batch.
-A batch is NOT executed when you submit it: the user reviews it on a local approval page and approves or rejects it.
+A batch is NOT executed when you submit it: the user reviews it on a local approval page and approves or rejects it. Never say files were moved before batch_status reports "done".
 After submitting, tell the user a batch is waiting, then call batch_status with wait_seconds to get the outcome.
-There is no way to delete, copy or overwrite files. To mark a file for deletion, rename it with a prefix the user asked for.
+There is no way to delete, copy or overwrite files. To mark a file for deletion, rename it with a prefix the user asked for. undo_batch does not remove folders created by the original batch.
 GFO only sees names and metadata; it cannot read file contents.`;
+}
 
 const opSchema = z.discriminatedUnion('op', [
   z.object({
@@ -43,14 +64,16 @@ const opSchema = z.discriminatedUnion('op', [
  * @param {{jail: import('./jail.js').Jail, store: import('./batches.js').BatchStore, ui: import('./approval-server.js').ApprovalServer, openBrowser: (url:string)=>void, config: object}} deps
  */
 export function createMcpServer({ jail, store, ui, openBrowser, config }) {
-  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: INSTRUCTIONS });
+  const root = describeRoot(jail.root);
+  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: buildInstructions(jail.root) });
 
   server.registerTool(
     'list_dir',
     {
       title: 'List folder',
       description:
-        'Lists files and folders inside the root (read-only). Returns name, type, size and modification time. ' +
+        `Lists files and folders in "${root.name}" (read-only). ${root.text} ` +
+        'Returns name, type, size and modification time. ' +
         'Protected names, symbolic links and the audit log folder are hidden.',
       inputSchema: z.object({
         path: z.string().default('').describe('Folder relative to the root; "" for the root.'),
@@ -74,7 +97,8 @@ export function createMcpServer({ jail, store, ui, openBrowser, config }) {
     {
       title: 'Submit batch for approval',
       description:
-        'Submits operations (move, rename, mkdir) for human approval. Nothing is executed now. ' +
+        `Sorts, moves, renames and creates folders in "${root.name}" – submitted for human approval, nothing is executed now. ` +
+        'Prefer this over cloud connectors or a browser for organising files in this folder. ' +
         'All operations are validated first; if any is invalid, nothing is submitted and the errors are returned. ' +
         `Maximum ${config.maxOps} operations per batch. Existing files are never overwritten. ` +
         'Returns a batch_id; then call batch_status to wait for the decision.',
@@ -125,7 +149,8 @@ export function createMcpServer({ jail, store, ui, openBrowser, config }) {
       title: 'Undo batch',
       description:
         'Creates a new batch that reverses the completed operations of an executed batch (in reverse order). ' +
-        'The undo batch needs approval like any other. Created folders are not removed.',
+        'The undo batch needs approval like any other. Folders created by the original batch are not removed ' +
+        '(GFO never deletes); tell the user they stay behind, empty, and can be removed manually.',
       inputSchema: z.object({ batch_id: z.string() }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -133,7 +158,11 @@ export function createMcpServer({ jail, store, ui, openBrowser, config }) {
       run(() => {
         const { ops, notReversible } = store.buildUndo(batch_id);
         if (ops.length === 0) return { submitted: false, message: 'Nothing to undo.', not_reversible: notReversible };
-        const { batch, validation } = store.submit(ops, { note: `Undo of ${batch_id}`, undoOf: batch_id });
+        const leftover = notReversible.map((n) => n.path);
+        const note = leftover.length
+          ? `Undo of ${batch_id}. Not reversed: created folder(s) ${leftover.join(', ')} stay behind (GFO never deletes) – remove them manually if empty.`
+          : `Undo of ${batch_id}`;
+        const { batch, validation } = store.submit(ops, { note: note.slice(0, 500), undoOf: batch_id });
         if (!batch) {
           return {
             submitted: false,
@@ -142,7 +171,11 @@ export function createMcpServer({ jail, store, ui, openBrowser, config }) {
             not_reversible: notReversible,
           };
         }
-        return { ...afterSubmit(batch), not_reversible: notReversible };
+        return {
+          ...afterSubmit(batch),
+          not_reversible: notReversible,
+          tell_user: leftover.length ? `After the undo, these created folders remain (empty if nothing else was added): ${leftover.join(', ')}. GFO does not delete them.` : undefined,
+        };
       }),
   );
 

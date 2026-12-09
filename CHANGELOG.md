@@ -4,7 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-## [0.1.0] – 2026-12-09
+## [0.1.1] – 2026-12-09
+
+### Changed
+
+- The assistant is told which folder GFO manages and whether it is synced with Google Drive, OneDrive or Dropbox, and to prefer GFO over cloud connectors or a browser for organising it.
+- Undo batches state on the approval page and to the assistant that folders created by the original batch stay behind.
+- README: "Status and scope" section, undo limitation, note that protected names apply to GFO only.
+
+## [0.1.0] – 2026-12-09 (test build, not published)
 
 ### Added
 

@@ -9,6 +9,12 @@ Typical use: tidying or sorting within a **Google Drive, OneDrive or Dropbox fol
 
 > Not affiliated with Anthropic or Google.
 
+## Status and scope
+
+This first version solves one concrete problem: **letting an AI assistant tidy up an existing, locally synced document folder (e.g. Google Drive for Desktop) under human control**, because the cloud connectors cannot move or rename existing files. It deliberately does only that.
+
+Further development – for example wildcards in protected names ([#3](https://github.com/BLantelme/gfo-mcp/issues/3)) – is tracked in the [issues](https://github.com/BLantelme/gfo-mcp/issues). Ideas and reports are welcome.
+
 ## Why
 
 Organising a document archive with an AI assistant works well: it reads a scan, suggests the right folder and a consistent file name. Carrying out the move is the hard part:
@@ -56,6 +62,7 @@ Claude ──batch_status──────▶ GFO ── per-operation results
 
 - **Not an operating-system sandbox.** GFO runs with your user rights and confines itself. It protects against mistakes of the assistant, not against malware on your computer.
 - **Not a backup.** Executed batches can be reversed with `undo_batch`, but keep your usual backups.
+- **No protection against other tools.** Protected names and the folder limit apply to GFO only. A cloud connector or another tool with access to the same files is not restricted by GFO.
 - **Not a content reader.** GFO never opens files. The assistant needs another source (e.g. a read-only cloud connector) to know what a document contains.
 - There is a tiny window between the final "target does not exist" check and the rename. On Windows a file created by another program in exactly that moment could be replaced. In practice this needs a simultaneous write to the very same target name.
 
@@ -106,7 +113,15 @@ Ask the assistant as usual, for example:
 
 > Look at the files in `Scan In`, suggest a target folder and a name for each, and submit them as one batch.
 
-The approval page opens in your browser. Review, deselect what you do not want, then **Approve selected** or **Reject batch**. The assistant waits for your decision and reports the result. To revert an executed batch, ask it to undo the batch; the undo is a new batch that you approve as well.
+The approval page opens in your browser. Review, deselect what you do not want, then **Approve selected** or **Reject batch**. The assistant waits for your decision and reports the result.
+
+If the assistant offers a cloud connector or a browser instead, ask it to "use GFO". GFO tells the assistant which folder it manages (and whether it is synced with Google Drive, OneDrive or Dropbox), so this is rarely needed.
+
+### Undo
+
+To revert an executed batch, ask the assistant to undo it. The undo is a new batch that moves the files back in reverse order, and you approve it like any other.
+
+**Limitation:** folders created by the original batch are **not removed**, because GFO never deletes anything. After an undo they stay behind – usually empty – and you can remove them yourself. The approval page and the assistant point this out.
 
 ### Tools
 
@@ -115,7 +130,7 @@ The approval page opens in your browser. Review, deselect what you do not want, 
 | `list_dir` | List a folder (optionally recursive). Read-only. |
 | `submit_batch` | Submit `move`, `rename` and `mkdir` operations for approval. Validates all of them first; if any is invalid, nothing is submitted. |
 | `batch_status` | Status and per-operation results; can wait up to 50 s for your decision. |
-| `undo_batch` | Submit the reverse of an executed batch. Created folders are not removed. |
+| `undo_batch` | Submit the reverse of an executed batch. Folders created by the original batch stay behind (see [Undo](#undo)). |
 
 Operations:
 

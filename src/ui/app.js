@@ -77,7 +77,6 @@
     const reject = el('button', { class: 'reject', onclick: () => decide(batch.id, 'reject', card) }, 'Reject batch');
     card.append(...[
       el('header', {}, el('strong', {}, batch.id), el('span', { class: 'meta' }, `${batch.ops.length} operation(s) · ${new Date(batch.created).toLocaleString()}`)),
-      batch.undo_of ? el('p', { class: 'note' }, `Undo of batch ${batch.undo_of}`) : null,
       batch.note ? el('p', { class: 'note' }, batch.note) : null,
       opsTable(batch, true),
       el('div', { class: 'actions' }, approve, reject),
