@@ -52,7 +52,7 @@ Claude ──batch_status──────▶ GFO ── per-operation results
 | No deletion | There is no delete operation. Moving across drives (which the OS would turn into copy + delete) is refused. |
 | No overwriting | A target that already exists is refused at validation and again immediately before execution. On Windows the move itself is done so that the operating system refuses an occupied target (atomic). On macOS and Linux the final check happens immediately before the move (see below). |
 | One folder only | Paths are relative to the configured root. Absolute paths, `..`, symbolic links and Windows junctions anywhere on the way are refused; the resolved real path must lie inside the root. |
-| Human approval | Nothing runs at submission of the batch. Only a click on the local approval page executes a batch. You can deselect single operations. The page's access token is handed only to your browser and never to the assistant, so it cannot open the page or approve on its own. |
+| Human approval | Nothing runs at submission of the batch. Only a click on the local approval page executes a batch. You can deselect single operations. The page's access token is handed only to your browser and never to the assistant, so it cannot open the page or approve on its own (see [The approval page](#the-approval-page)). |
 | Audit trail | Submissions, decisions and every result are appended to `gfo-audit.jsonl` and flushed to disk. The log folder is hidden from the assistant and protected, even if it lies inside the root – including against moving or renaming a folder that contains it. |
 | Protected names | Names you configure (e.g. `passwords.txt`, or with wildcards `pw.*`) are hidden from listings and can never be touched. A folder that contains a protected item cannot be moved or renamed either, so protected items never move along with their folder. |
 | Valid names | New names must be valid on Windows, macOS and cloud sync clients (no reserved names, no forbidden characters, no trailing dot or space). |
@@ -128,9 +128,28 @@ Ask the assistant as usual, for example:
 
 > Look at the files in `Scan In`, suggest a target folder and a name for each, and submit them as one batch.
 
-The approval page opens in your browser. Review, deselect what you do not want, then **Approve selected** or **Reject batch**. The assistant waits for your decision and reports the result.
+The [approval page](#the-approval-page) opens in your browser. Review, deselect what you do not want, then **Approve selected** or **Reject batch**. The assistant waits for your decision and reports the result.
 
 If the assistant offers a cloud connector or a browser instead, ask it to "use GFO", or add the hint from [Point Claude to GFO](#point-claude-to-gfo) to your instructions.
+
+### The approval page
+
+The approval page is where you – and only you – decide about a batch.
+
+**How you reach it**
+
+- **Automatically:** when the assistant submits a batch, GFO opens the page in your **default browser** (unless it is already open there). New batches appear on the open page within two seconds.
+- **Again, if you closed it:** ask the assistant to open the approval page. It calls `open_approval_page`, and GFO opens the page in your default browser once more.
+- The page runs only on your own computer at `http://127.0.0.1:<port>/` (port 47615 by default). It is not reachable from other devices or from the internet.
+
+**How you cannot reach it – and why**
+
+- **There is no link in the chat.** The page address contains a secret access token, and whoever has the token can approve. GFO therefore hands the token only to your browser and never to the assistant. If the assistant could see the link, it could open the page with its own browser tools and approve its own batch – by mistake, through a misunderstood instruction or through manipulated content it read. That would defeat the purpose of GFO.
+- **Typing or bookmarking `http://127.0.0.1:47615/` does not work.** Without the token the page only shows a notice. The page also removes the token from the address bar so it does not end up in your history or a bookmark.
+- **The token changes every time GFO starts** (e.g. after restarting Claude Desktop). An old tab then shows "Connection lost" or "Missing access token" – ask the assistant to open the page again.
+- **Only the browser tab GFO opened holds the token.** Reloading that tab keeps working; a new tab or another browser does not.
+
+**One thing you must do yourself:** keep the approval page in a browser the assistant does not control. If you let an assistant operate that browser (e.g. Claude in Chrome on the same window), it could click "Approve" there.
 
 ### Undo
 
