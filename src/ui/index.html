@@ -14,11 +14,18 @@
   </header>
   <main>
     <p id="status" class="status" role="status"></p>
-    <section>
+    <section id="no-access" class="notice" hidden>
+      <h2 id="no-access-title">This page needs its access token</h2>
+      <p id="no-access-reason"></p>
+      <p><strong>How to open the approval page:</strong> ask your assistant to <em>“open the GFO approval page”</em>. GFO then opens it in your default browser, with the token, in a new tab.</p>
+      <p><strong>Why there is no link to type or bookmark:</strong> whoever has the page address with its token can approve batches. GFO therefore gives the token only to your browser and never to the assistant – otherwise the assistant could open this page itself and approve its own changes. The token is removed from the address bar and changes every time GFO starts, so old tabs and bookmarks stop working.</p>
+      <p>More: <a href="https://github.com/BLantelme/gfo-mcp#the-approval-page" target="_blank" rel="noopener noreferrer">README – The approval page</a></p>
+    </section>
+    <section id="main-pending">
       <h2>Waiting for approval</h2>
       <div id="pending"><p class="empty">Nothing to approve.</p></div>
     </section>
-    <section>
+    <section id="main-history">
       <h2>History</h2>
       <div id="history"><p class="empty">No batches yet.</p></div>
     </section>

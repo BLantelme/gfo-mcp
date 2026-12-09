@@ -17,10 +17,21 @@
   let busy = false;
   let lastRender = '';
 
+  function showNoAccess(reason) {
+    $('no-access-reason').textContent = reason;
+    $('no-access').hidden = false;
+    $('main-pending').hidden = true;
+    $('main-history').hidden = true;
+    document.querySelector('.root').hidden = true;
+    statusEl.textContent = '';
+    document.title = 'GFO – access token needed';
+  }
+
   if (!token) {
-    statusEl.textContent = 'Missing access token. Ask the assistant to open the approval page again (it opens in this browser automatically).';
+    showNoAccess('This tab was not opened by GFO (for example, the address was typed, bookmarked or opened in a new tab), so it has no access token.');
     return;
   }
+  let stopped = false;
 
   async function api(method, url, body) {
     const res = await fetch(url, {
@@ -30,6 +41,16 @@
       cache: 'no-store',
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 403 && url === '/api/state') {
+      stopped = true;
+      try {
+        sessionStorage.removeItem('gfo-token');
+      } catch {
+        // ignore
+      }
+      showNoAccess('The access token of this tab is no longer valid – GFO has been restarted since this tab was opened (e.g. Claude Desktop was restarted).');
+      throw new Error('token expired');
+    }
     if (!res.ok) throw new Error(data?.error?.message ?? `HTTP ${res.status}`);
     return data;
   }
@@ -121,7 +142,7 @@
   }
 
   async function refresh() {
-    if (busy) return;
+    if (busy || stopped) return;
     try {
       const state = await api('GET', '/api/state');
       $('root').textContent = state.root;
@@ -141,7 +162,8 @@
         delete statusEl.dataset.offline;
       }
     } catch (err) {
-      statusEl.textContent = `Connection to GFO lost (${err.message}). Is Claude Desktop still running?`;
+      if (stopped) return;
+      statusEl.textContent = `Connection to GFO lost (${err.message}). Is Claude Desktop still running? After a restart, ask the assistant to open the approval page again.`;
       statusEl.dataset.offline = '1';
     }
   }

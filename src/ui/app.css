@@ -47,3 +47,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .error { color: var(--danger); font-size: 0.9em; }
 details summary { cursor: pointer; }
 footer { margin-top: 32px; color: var(--muted); font-size: 0.85em; }
+.notice { background: var(--card); border: 1px solid var(--warn); border-radius: 8px; padding: 4px 18px 10px; margin-top: 12px; }
+.notice h2 { margin-top: 14px; }
+.notice a { color: var(--accent); }
+[hidden] { display: none !important; }

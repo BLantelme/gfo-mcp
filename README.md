@@ -145,7 +145,7 @@ The approval page is where you – and only you – decide about a batch.
 **How you cannot reach it – and why**
 
 - **There is no link in the chat.** The page address contains a secret access token, and whoever has the token can approve. GFO therefore hands the token only to your browser and never to the assistant. If the assistant could see the link, it could open the page with its own browser tools and approve its own batch – by mistake, through a misunderstood instruction or through manipulated content it read. That would defeat the purpose of GFO.
-- **Typing or bookmarking `http://127.0.0.1:47615/` does not work.** Without the token the page only shows a notice. The page also removes the token from the address bar so it does not end up in your history or a bookmark.
+- **Typing or bookmarking `http://127.0.0.1:47615/` does not work.** Without the token the page shows a short explanation of how to open it and why, but no batches. The page also removes the token from the address bar so it does not end up in your history or a bookmark.
 - **The token changes every time GFO starts** (e.g. after restarting Claude Desktop). An old tab then shows "Connection lost" or "Missing access token" – ask the assistant to open the page again.
 - **Only the browser tab GFO opened holds the token.** Reloading that tab keeps working; a new tab or another browser does not.
 
