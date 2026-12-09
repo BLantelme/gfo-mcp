@@ -3,9 +3,9 @@
 [![CI](https://github.com/BLantelme/gfo-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/BLantelme/gfo-mcp/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
-An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant such as Claude **move, rename and create folders inside one local folder** – and nothing else. Every change is submitted as a batch that **you approve on a local approval page** before anything happens. There is **no delete, no copy and no overwrite**, and every action is written to an **audit log**.
+An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant such as Claude **move, rename and create folders inside one local folder**. Every change is submitted as a batch that **you approve on a local approval page** before anything happens. There is **no delete, no copy and no overwrite**, and every action is written to an **audit log**.
 
-Typical use: tidying a **Google Drive, OneDrive or Dropbox folder synced to your computer** with Claude's help, without giving it general access to your file system.
+Typical use: tidying or sorting within a **Google Drive, OneDrive or Dropbox folder synced to your computer** with Claude's help, without giving it general access to your file system.
 
 > Not affiliated with Anthropic or Google.
 
@@ -22,7 +22,7 @@ GFO sits in between: a deliberately small set of operations, confined to one fol
 
 ```
 Claude ──list_dir──────────▶ GFO ── reads names and metadata (never contents)
-Claude ──submit_batch──────▶ GFO ── validates everything, executes nothing
+Claude ──submit_batch──────▶ GFO ── validates everything, does not start execution
                               │
                               ▼
                  Approval page (http://127.0.0.1, your browser)
@@ -44,9 +44,9 @@ Claude ──batch_status──────▶ GFO ── per-operation results
 | Guarantee | How |
 |---|---|
 | No deletion | There is no delete operation. Moving across drives (which the OS would turn into copy + delete) is refused. |
-| No overwriting | A target that already exists is refused – at validation **and** again immediately before execution. |
+| No overwriting | A target that already exists is refused – at validation and again immediately before execution. |
 | One folder only | Paths are relative to the configured root. Absolute paths, `..`, symbolic links and Windows junctions anywhere on the way are refused; the resolved real path must lie inside the root. |
-| Human approval | Nothing runs at submission. Only a click on the local approval page executes a batch. You can deselect single operations. |
+| Human approval | Nothing runs at submission of the batch. Only a click on the local approval page executes a batch. You can deselect single operations. |
 | Audit trail | Submissions, decisions and every result are appended to `gfo-audit.jsonl` and flushed to disk. The log folder is hidden from the assistant and protected, even if it lies inside the root. |
 | Protected names | Names you configure (e.g. `passwords.txt`) are hidden from listings and can never be touched. |
 | Valid names | New names must be valid on Windows, macOS and cloud sync clients (no reserved names, no forbidden characters, no trailing dot or space). |
