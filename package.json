@@ -1,0 +1,50 @@
+{
+  "name": "gfo-mcp",
+  "version": "0.1.0",
+  "description": "Gated File Organiser – an MCP server that lets AI assistants move, rename and create folders inside one local folder. Every batch needs human approval. No deletes, no overwrites, full audit log.",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "gfo-mcp": "src/index.js"
+  },
+  "files": [
+    "src/",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test \"test/*.test.js\"",
+    "pack:mcpb": "node scripts/pack-mcpb.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BLantelme/gfo-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "claude",
+    "claude-desktop",
+    "google-drive",
+    "file-organizer",
+    "human-in-the-loop"
+  ],
+  "author": "Boris Lantelme",
+  "license": "Apache-2.0",
+  "bugs": {
+    "url": "https://github.com/BLantelme/gfo-mcp/issues"
+  },
+  "homepage": "https://github.com/BLantelme/gfo-mcp#readme",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2"
+  }
+}

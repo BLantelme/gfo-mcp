@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>GFO – Gated File Organiser</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header>
+    <h1>GFO <span>Gated File Organiser</span></h1>
+    <p class="root">Root: <code id="root">…</code></p>
+  </header>
+  <main>
+    <p id="status" class="status" role="status"></p>
+    <section>
+      <h2>Waiting for approval</h2>
+      <div id="pending"><p class="empty">Nothing to approve.</p></div>
+    </section>
+    <section>
+      <h2>History</h2>
+      <div id="history"><p class="empty">No batches yet.</p></div>
+    </section>
+  </main>
+  <footer>Nothing is executed without your approval. GFO never deletes or overwrites files. Every action is written to the audit log.</footer>
+  <script src="/app.js"></script>
+</body>
+</html>

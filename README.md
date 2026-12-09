@@ -1,0 +1,167 @@
+# GFO-MCP – Gated File Organiser
+
+[![CI](https://github.com/BLantelme/gfo-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/BLantelme/gfo-mcp/actions/workflows/ci.yml)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
+
+An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant such as Claude **move, rename and create folders inside one local folder** – and nothing else. Every change is submitted as a batch that **you approve on a local approval page** before anything happens. There is **no delete, no copy and no overwrite**, and every action is written to an **audit log**.
+
+Typical use: tidying a **Google Drive, OneDrive or Dropbox folder synced to your computer** with Claude's help, without giving it general access to your file system.
+
+> Not affiliated with Anthropic or Google.
+
+## Why
+
+Organising a document archive with an AI assistant works well: it reads a scan, suggests the right folder and a consistent file name. Carrying out the move is the hard part:
+
+- **Cloud connectors can be too limited.** For example, the Google Drive connector in Claude can usually only change files it created itself ([background](https://github.com/anthropics/claude-ai-mcp/issues/1357)). Moving or renaming your existing files is refused.
+- **General file-system access is too broad.** A shell or a generic file server would let the assistant delete or overwrite anything.
+
+GFO sits in between: a deliberately small set of operations, confined to one folder, gated by your approval, and fully logged. With Google Drive for Desktop, OneDrive or Dropbox, a move in the local folder syncs as a real move in the cloud – the file keeps its identity, history and sharing.
+
+## How it works
+
+```
+Claude ──list_dir──────────▶ GFO ── reads names and metadata (never contents)
+Claude ──submit_batch──────▶ GFO ── validates everything, executes nothing
+                              │
+                              ▼
+                 Approval page (http://127.0.0.1, your browser)
+                 ┌────────────────────────────────────────────┐
+                 │ ☑ move  Scan In/scan_0815.pdf → Tax/2026/… │
+                 │ ☑ mkdir Insurance/2027                     │
+                 │ [Approve selected]   [Reject batch]        │
+                 └────────────────────────────────────────────┘
+                              │ you approve
+                              ▼
+                 GFO re-checks each operation, executes, logs
+Claude ──batch_status──────▶ GFO ── per-operation results
+```
+
+## Safety model
+
+**What GFO guarantees (enforced in code, independent of the assistant):**
+
+| Guarantee | How |
+|---|---|
+| No deletion | There is no delete operation. Moving across drives (which the OS would turn into copy + delete) is refused. |
+| No overwriting | A target that already exists is refused – at validation **and** again immediately before execution. |
+| One folder only | Paths are relative to the configured root. Absolute paths, `..`, symbolic links and Windows junctions anywhere on the way are refused; the resolved real path must lie inside the root. |
+| Human approval | Nothing runs at submission. Only a click on the local approval page executes a batch. You can deselect single operations. |
+| Audit trail | Submissions, decisions and every result are appended to `gfo-audit.jsonl` and flushed to disk. The log folder is hidden from the assistant and protected, even if it lies inside the root. |
+| Protected names | Names you configure (e.g. `passwords.txt`) are hidden from listings and can never be touched. |
+| Valid names | New names must be valid on Windows, macOS and cloud sync clients (no reserved names, no forbidden characters, no trailing dot or space). |
+| Approval page locked down | Listens on `127.0.0.1` only, requires a random per-start token, rejects foreign `Host` and `Origin` headers, strict Content Security Policy. |
+
+**What GFO is not:**
+
+- **Not an operating-system sandbox.** GFO runs with your user rights and confines itself. It protects against mistakes of the assistant, not against malware on your computer.
+- **Not a backup.** Executed batches can be reversed with `undo_batch`, but keep your usual backups.
+- **Not a content reader.** GFO never opens files. The assistant needs another source (e.g. a read-only cloud connector) to know what a document contains.
+- There is a tiny window between the final "target does not exist" check and the rename. On Windows a file created by another program in exactly that moment could be replaced. In practice this needs a simultaneous write to the very same target name.
+
+## Installation
+
+### Claude Desktop (Windows, macOS)
+
+1. Download the latest `gfo-mcp-<version>.mcpb` from [Releases](https://github.com/BLantelme/gfo-mcp/releases).
+2. Double-click it (or drag it onto Claude Desktop) and click **Install**.
+3. Fill in the settings:
+
+| Setting | Meaning |
+|---|---|
+| **Folder to organise** (required) | The only folder GFO may touch, e.g. `G:\My Drive` for Google Drive for Desktop on Windows. |
+| Audit log folder | Where `gfo-audit.jsonl` is written. Default: `.gfo-mcp` in your home folder. |
+| Protected names | Comma-separated names that are hidden and never touched, anywhere in the folder. |
+| Approval page port | Default `47615`; `0` picks a free port. |
+| Open approval page automatically | Opens your browser when a new batch arrives (unless the page is already open). |
+| Maximum operations per batch | Default 50. |
+
+Node.js is bundled with Claude Desktop; nothing else needs installing.
+
+### Other MCP clients
+
+GFO is a standard stdio MCP server and needs Node.js 20 or later:
+
+```json
+{
+  "mcpServers": {
+    "gfo": {
+      "command": "node",
+      "args": ["/path/to/gfo-mcp/src/index.js"],
+      "env": {
+        "GFO_ROOT": "/path/to/folder",
+        "GFO_LOG_DIR": "/path/to/logs",
+        "GFO_PROTECTED_NAMES": "passwords.txt"
+      }
+    }
+  }
+}
+```
+
+Environment variables: `GFO_ROOT` (required), `GFO_LOG_DIR`, `GFO_PROTECTED_NAMES`, `GFO_UI_PORT`, `GFO_OPEN_BROWSER` (`false` to disable), `GFO_MAX_OPS`.
+
+## Usage
+
+Ask the assistant as usual, for example:
+
+> Look at the files in `Scan In`, suggest a target folder and a name for each, and submit them as one batch.
+
+The approval page opens in your browser. Review, deselect what you do not want, then **Approve selected** or **Reject batch**. The assistant waits for your decision and reports the result. To revert an executed batch, ask it to undo the batch; the undo is a new batch that you approve as well.
+
+### Tools
+
+| Tool | Purpose |
+|---|---|
+| `list_dir` | List a folder (optionally recursive). Read-only. |
+| `submit_batch` | Submit `move`, `rename` and `mkdir` operations for approval. Validates all of them first; if any is invalid, nothing is submitted. |
+| `batch_status` | Status and per-operation results; can wait up to 50 s for your decision. |
+| `undo_batch` | Submit the reverse of an executed batch. Created folders are not removed. |
+
+Operations:
+
+```json
+{ "op": "move",   "from": "Scan In/scan.pdf", "to_dir": "Tax/2026", "new_name": "Tax notice 2026.pdf" }
+{ "op": "rename", "path": "Scan In/old.pdf", "new_name": "[DELETE] old.pdf" }
+{ "op": "mkdir",  "path": "Tax/2027" }
+```
+
+Batch states: `pending` → `done` / `failed` (stops at the first error, the rest is skipped), or `rejected`. Batches still pending when the server stops become `expired`.
+
+### Audit log
+
+One JSON object per line, for example:
+
+```json
+{"ts":"2026-12-09T11:24:03.120Z","event":"op_done","batch_id":"b-20261209-122318-b6b3","index":1,"op":"move","src":"Scan In/a.pdf","dst":"Archive/2026/Invoice.pdf"}
+```
+
+Events: `server_started`, `batch_submitted`, `batch_approved`, `batch_rejected`, `op_done`, `op_failed`, `op_skipped`, `batch_finished`, `batch_expired`, `server_stopped`. Only paths and outcomes are logged, never file contents.
+
+## Notes on cloud sync folders
+
+- **Google Drive for Desktop:** use the `My Drive` folder of the mounted drive (e.g. `G:\My Drive`). Moves within My Drive are real Drive moves. Files that are only stored online can be moved without downloading them. Moves between My Drive and shared drives have not been tested.
+- Sync clients upload changes in the background. Wait for the sync to finish before checking the result in the web interface.
+
+## Platform support
+
+| Platform | Status |
+|---|---|
+| Windows 10/11 | Supported, tested manually and in CI |
+| macOS | Supported, covered by automated tests only, not manually verified |
+| Linux | Runs in CI; Claude Desktop is not available for Linux |
+
+## Development
+
+```sh
+npm ci
+npm test              # unit, integration and end-to-end tests
+npm run pack:mcpb     # builds dist/gfo-mcp-<version>.mcpb
+```
+
+Code layout: `src/jail.js` (path confinement), `src/ops.js` (validation and execution), `src/batches.js` (approval workflow and undo), `src/audit.js` (log), `src/approval-server.js` and `src/ui/` (approval page), `src/server.js` (MCP tools).
+
+Contributions are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md).
+
+## Licence
+
+Copyright 2026 Boris Lantelme. Licensed under the [Apache License, Version 2.0](LICENSE). The project names "GFO-MCP" and "Gated File Organiser" are not covered by the licence; please give modified versions a different name (see [NOTICE](NOTICE)).

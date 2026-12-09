@@ -1,0 +1,121 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/dist/mcpb-manifest.schema.json",
+  "manifest_version": "0.3",
+  "name": "gfo-mcp",
+  "display_name": "GFO – Gated File Organiser",
+  "version": "0.1.0",
+  "description": "Lets Claude move, rename and create folders inside one local folder. Every batch needs your approval. No deletes, no overwrites, full audit log.",
+  "long_description": "GFO (Gated File Organiser) gives Claude a narrow, audited set of file operations inside a single folder you choose – for example a Google Drive, OneDrive or Dropbox folder synced to your computer. Claude can list folders freely, but every change (move, rename, create folder) is submitted as a batch that you approve or reject on a local approval page. There is no delete, copy or overwrite operation. Every submission, decision and result is written to an append-only audit log. GFO only sees names and metadata, never file contents. Not affiliated with Anthropic or Google.",
+  "author": {
+    "name": "Boris Lantelme",
+    "url": "https://github.com/BLantelme"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BLantelme/gfo-mcp"
+  },
+  "homepage": "https://github.com/BLantelme/gfo-mcp",
+  "documentation": "https://github.com/BLantelme/gfo-mcp#readme",
+  "support": "https://github.com/BLantelme/gfo-mcp/issues",
+  "license": "Apache-2.0",
+  "keywords": [
+    "files",
+    "organise",
+    "google-drive",
+    "onedrive",
+    "dropbox",
+    "human-in-the-loop",
+    "audit"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "src/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/src/index.js"
+      ],
+      "env": {
+        "GFO_ROOT": "${user_config.root}",
+        "GFO_LOG_DIR": "${user_config.log_dir}",
+        "GFO_PROTECTED_NAMES": "${user_config.protected_names}",
+        "GFO_UI_PORT": "${user_config.ui_port}",
+        "GFO_OPEN_BROWSER": "${user_config.open_browser}",
+        "GFO_MAX_OPS": "${user_config.max_ops}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "list_dir",
+      "description": "List files and folders inside the root (read-only)."
+    },
+    {
+      "name": "submit_batch",
+      "description": "Submit move/rename/mkdir operations for your approval."
+    },
+    {
+      "name": "batch_status",
+      "description": "Get the decision and result of a batch."
+    },
+    {
+      "name": "undo_batch",
+      "description": "Submit a batch that reverses an executed batch (needs approval)."
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32",
+      "darwin"
+    ],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  },
+  "user_config": {
+    "root": {
+      "type": "directory",
+      "title": "Folder to organise",
+      "description": "The only folder GFO may touch, e.g. G:\\My Drive. Everything outside it is off-limits.",
+      "required": true
+    },
+    "log_dir": {
+      "type": "directory",
+      "title": "Audit log folder",
+      "description": "Where the audit log (gfo-audit.jsonl) is written. Default: the .gfo-mcp folder in your home folder.",
+      "required": false
+    },
+    "protected_names": {
+      "type": "string",
+      "title": "Protected names",
+      "description": "Comma-separated file or folder names GFO hides and never touches, anywhere in the folder (e.g. passwords.txt, Private).",
+      "required": false,
+      "default": ""
+    },
+    "ui_port": {
+      "type": "number",
+      "title": "Approval page port",
+      "description": "Local port of the approval page (127.0.0.1 only). 0 picks a free port.",
+      "required": false,
+      "default": 47615,
+      "min": 0,
+      "max": 65535
+    },
+    "open_browser": {
+      "type": "boolean",
+      "title": "Open approval page automatically",
+      "description": "Open the approval page in your browser when a new batch arrives.",
+      "required": false,
+      "default": true
+    },
+    "max_ops": {
+      "type": "number",
+      "title": "Maximum operations per batch",
+      "description": "Larger batches are refused.",
+      "required": false,
+      "default": 50,
+      "min": 1,
+      "max": 500
+    }
+  }
+}
