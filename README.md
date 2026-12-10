@@ -205,9 +205,11 @@ Events: `server_started`, `batch_submitted`, `batch_approved`, `batch_rejected`,
 
 ## Directory listings
 
-GFO is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.BLantelme/gfo-mcp` and on [Glama](https://glama.ai/mcp/servers/BLantelme/gfo-mcp), where you can browse its tools and quality score.
+GFO is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.BLantelme/gfo-mcp` on [Glama](https://glama.ai/mcp/servers/BLantelme/gfo-mcp), where you can browse its tools and quality score, and on [mcpservers.org](https://mcpservers.org/servers/blantelme/gfo-mcp).
 
 [![GFO – Gated File Organiser MCP server](https://glama.ai/mcp/servers/BLantelme/gfo-mcp/badges/card.svg)](https://glama.ai/mcp/servers/BLantelme/gfo-mcp)
+
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/blantelme/gfo-mcp)
 
 ## Development
 
