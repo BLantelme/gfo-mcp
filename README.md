@@ -10,6 +10,8 @@ GFO is an [MCP](https://modelcontextprotocol.io) server that lets an AI assistan
 
 The typical use case is a Google Drive, OneDrive or Dropbox folder that is synced to your computer and that you want to keep in order with Claude's help, without giving Claude general access to your file system.
 
+GFO can be used on any other local folder as well, with one restriction described under [Other local folders](#other-local-folders).
+
 ## Status and scope
 
 This first version solves one specific problem. Since late November 2026 the Google Drive connector in Claude can only change files it created itself ([background](https://github.com/anthropics/claude-ai-mcp/issues/1357)), so it can no longer file existing documents. GFO lets the assistant do this again on the locally synced folder, under your control. It deliberately does nothing beyond that.
@@ -190,6 +192,14 @@ Events: `server_started`, `batch_submitted`, `batch_approved`, `batch_rejected`,
 With Google Drive for Desktop, use the `My Drive` folder of the mounted drive, for example `G:\My Drive`. Moves within My Drive are real moves in Google Drive. Files that are stored online only can be moved without downloading them. Moves between My Drive and shared drives have not been tested.
 
 Sync clients upload changes in the background. Wait until synchronisation has finished before you check the result in the web interface.
+
+## Other local folders
+
+The file operations work on any local folder, not only on synced cloud folders. You can set the root folder to a folder such as `C:\Users\<name>\Downloads` and let the assistant propose a structure for it, without giving it access to the rest of the drive.
+
+The restriction is reading. GFO only provides file names, sizes and dates, never file contents. With a cloud folder the assistant reads the contents through the cloud connector. For a plain local folder there is usually no such connector, so the assistant can only sort by name, file type and date. Sorting by content needs a separate, preferably read-only way for the assistant to read the files. A read-only preview inside GFO is planned as an idea in [#10](https://github.com/BLantelme/gfo-mcp/issues/10).
+
+To switch between folders, change the root folder in the extension settings. Support for several root folders is tracked in [#9](https://github.com/BLantelme/gfo-mcp/issues/9).
 
 ## Platform support
 
