@@ -3,9 +3,9 @@
   "manifest_version": "0.3",
   "name": "gfo-mcp",
   "display_name": "GFO – Gated File Organiser",
-  "version": "0.2.1",
-  "description": "Lets Claude move, rename and create folders inside one local folder. Every batch needs your approval. No deletes, no overwrites, full audit log.",
-  "long_description": "GFO (Gated File Organiser) gives Claude a narrow, audited set of file operations inside a single folder you choose – for example a Google Drive, OneDrive or Dropbox folder synced to your computer. Claude can list folders freely, but every change (move, rename, create folder) is submitted as a batch that you approve or reject on a local approval page. There is no delete, copy or overwrite operation. Every submission, decision and result is written to an append-only audit log. GFO only sees names and metadata, never file contents. Not affiliated with Anthropic or Google.",
+  "version": "0.2.2",
+  "description": "Lets Claude organise files by moving, renaming and creating folders in one cloud-synced or local folder. Every batch needs user approval. Nothing is deleted or overwritten, and every action is logged.",
+  "long_description": "GFO (Gated File Organiser) lets Claude organise files by moving, renaming and creating folders inside one chosen folder, typically a Google Drive, OneDrive or Dropbox folder synced to the computer. Any other local folder works as well. Claude can list folders freely, but every change is submitted as a batch and executed only after user approval on a local approval page. GFO has no operation for deleting, copying or overwriting files. Every submission, decision and result is written to an append-only audit log. GFO sees only names and metadata, never file contents.",
   "author": {
     "name": "Boris Lantelme",
     "url": "https://github.com/BLantelme"
@@ -52,7 +52,7 @@
     },
     {
       "name": "submit_batch",
-      "description": "Submit move/rename/mkdir operations for your approval."
+      "description": "Submit move, rename and mkdir operations for user approval."
     },
     {
       "name": "batch_status",
@@ -60,7 +60,7 @@
     },
     {
       "name": "open_approval_page",
-      "description": "Open the approval page in your browser again (the access token is never shown to Claude)."
+      "description": "Open the approval page in the browser again (the access token is never shown to Claude)."
     },
     {
       "name": "undo_batch",

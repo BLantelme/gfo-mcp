@@ -1,7 +1,7 @@
 {
   "name": "gfo-mcp",
-  "version": "0.2.1",
-  "description": "Gated File Organiser – an MCP server that lets AI assistants move, rename and create folders inside one local folder. Every batch needs human approval. No deletes, no overwrites, full audit log.",
+  "version": "0.2.2",
+  "description": "Gated File Organiser: an MCP server that lets an AI assistant organise files by moving, renaming and creating folders in one cloud-synced or local folder, for example Google Drive for Desktop. Every batch needs user approval. Nothing is deleted or overwritten, and every action is written to an audit log.",
   "type": "module",
   "main": "src/index.js",
   "bin": {

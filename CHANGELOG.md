@@ -4,9 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.2] – 2026-12-11
+
 ### Added
 
 - Releases are published to the official MCP Registry as `io.github.BLantelme/gfo-mcp`, and a fixed-name copy `gfo-mcp.mcpb` is attached to each release.
+
+### Changed
+
+- Plainer descriptions in the extension manifest, `package.json` and `server.json`. They now mention that any other local folder works as well.
 
 ## [0.2.1] – 2026-12-09
 

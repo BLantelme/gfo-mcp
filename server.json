@@ -2,16 +2,16 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.BLantelme/gfo-mcp",
   "title": "GFO – Gated File Organiser",
-  "description": "Move, rename and create folders in one local folder – every batch needs your approval, no deletes.",
+  "description": "AI organises a synced Google Drive or local folder. Every change needs user approval. No deletes.",
   "repository": {
     "url": "https://github.com/BLantelme/gfo-mcp",
     "source": "github"
   },
-  "version": "0.2.1",
+  "version": "0.2.2",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/BLantelme/gfo-mcp/releases/download/v0.2.1/gfo-mcp-0.2.1.mcpb",
+      "identifier": "https://github.com/BLantelme/gfo-mcp/releases/download/v0.2.2/gfo-mcp-0.2.2.mcpb",
       "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "transport": {
         "type": "stdio"
